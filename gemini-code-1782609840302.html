@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convite Premium - 1 Ano da Aurora</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Montserrat:wght@300;400;500&family=Pinyon+Script&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-white: #FFFFFF;
+            --off-white: #FAF9F6;
+            --light-pink: #FFF0F2;
+            --soft-pink: #F3C6CF;
+            --soft-gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --glass-bg: rgba(255, 255, 255, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-dark: #4A3E40;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--off-white);
+            color: var(--text-dark);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Ambient Canvas para partículas persistentes */
+        #ambient-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Música de Fundo Controller */
+        .audio-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .audio-control:hover {
+            transform: scale(1.1);
+            border-color: var(--soft-gold);
+        }
+        .audio-control svg {
+            width: 22px;
+            height: 22px;
+            fill: var(--soft-gold);
+        }
+
+        /* --- TELA DE ABERTURA --- */
+        #intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 99;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1);
+            overflow: hidden;
+        }
+
+        #intro-overlay.dismissed {
+            transform: translateY(-100%);
+        }
+
+        /* Vídeo de fundo geral */
+        .video-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+        .video-overlay-shader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(250,249,246,0.6) 0%, rgba(255,240,242,0.75) 100%);
+            z-index: -1;
+        }
+
+        .intro-title {
+            font-family: 'Pinyon Script', cursive;
+            font-size: 4.5rem;
+            color: var(--soft-gold);
+            text-align: center;
+            min-height: 80px;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 10px rgba(255,255,255,0.8);
+        }
+
+        .intro-subtitle {
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            letter-spacing: 4px;
+            color: var(--text-dark);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 1s ease 0.5s;
+            text-shadow: 0 1px 5px rgba(255,255,255,0.8);
+        }
+
+        .intro-subtitle.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .btn-premium {
+            margin-top: 40px;
+            padding: 15px 40px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: var(--text-dark);
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 32px rgba(243, 198, 207, 0.4);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            opacity: 0;
+            transform: scale(0.9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-premium.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .btn-premium:hover {
+            border-color: var(--soft-gold);
+            box-shadow: 0 12px 40px var(--gold-glow);
+            transform: translateY(-2px);
+            color: var(--soft-gold);
+        }
+
+        /* --- CONTEÚDO PRINCIPAL --- */
+        #main-content {
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #main-content.visible {
+            opacity: 1;
+        }
+
+        /* Seção História com efeito sutil Parallax */
+        .section-history {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 100px 20px;
+            background: linear-gradient(180deg, var(--light-pink) 0%, var(--off-white) 100%);
+        }
+
+        .history-container {
+            max-width: 800px;
+            text-align: center;
+            z-index: 2;
+        }
+
+        .history-text {
+            font-size: 1.2rem;
+            line-height: 2;
+            font-weight: 300;
+            color: var(--text-dark);
+            margin-bottom: 40px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s ease;
+        }
+
+        .history-text.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .parallax-hero-img {
+            width: 100%;
+            max-width: 450px;
+            height: 550px;
+            margin: 40px auto;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.08);
+            border: 8px solid var(--primary-white);
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 1.2s ease;
+        }
+
+        .parallax-hero-img.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .parallax-hero-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- SEÇÃO INFORMAÇÕES (COM VÍDEO DE FUNDO) --- */
+        .section-info {
+            position: relative;
+            padding: 100px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Ajuste dos elementos internos para ficarem acima do vídeo de fundo */
+        .section-info .section-title,
+        .section-info .info-cards-container,
+        .section-info .actions-container {
+            position: relative;
+            z-index: 2;
+        }
+
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 2rem;
+            letter-spacing: 4px;
+            margin-bottom: 60px;
+            color: var(--text-dark);
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 1px;
+            background-color: var(--soft-gold);
+        }
+
+        .info-cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1100px;
+            width: 100%;
+            margin-bottom: 60px;
+        }
+
+        .info-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 280px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(243, 198, 207, 0.2);
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .info-card.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .info-icon {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .info-card h3 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            color: var(--soft-gold);
+        }
+
+        .info-card p {
+            font-size: 0.95rem;
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--text-dark);
+        }
+
+        /* Painel de Ações / Botões */
+        .actions-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .btn-action {
+            padding: 16px 35px;
+            font-family: 'Cinzel', serif;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: var(--text-dark);
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.05);
+            transition: all 0.4s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+
+        .btn-action:hover {
+            border-color: var(--soft-gold);
+            box-shadow: 0 12px 30px var(--gold-glow);
+            transform: translateY(-3px);
+            color: var(--soft-gold);
+        }
+
+        /* --- RODAPÉ --- */
+        footer {
+            padding: 80px 20px;
+            background: var(--light-pink);
+            text-align: center;
+            position: relative;
+        }
+
+        .footer-text {
+            font-family: 'Cinzel', serif;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            color: var(--text-dark);
+            max-width: 600px;
+            margin: 0 auto 20px auto;
+            line-height: 1.6;
+        }
+
+        .heart-gold {
+            color: var(--soft-gold);
+            font-size: 1.5rem;
+            animation: pulse 1.5s infinite;
+            display: inline-block;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- RESPONSIVIDADE --- */
+        @media (max-width: 768px) {
+            .intro-title { font-size: 3.2rem; }
+            .intro-subtitle { font-size: 1rem; letter-spacing: 2px; }
+            .history-text { font-size: 1.05rem; line-height: 1.8; }
+            .parallax-hero-img { height: 400px; max-width: 320px; }
+            .section-title { font-size: 1.6rem; }
+            .info-card { width: 100%; max-width: 340px; }
+            .btn-action { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="ambient-canvas"></canvas>
+
+    <div class="audio-control" id="audio-toggle" title="Ligar/Desligar Música">
+        <svg id="icon-sound-off" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77zm-11 5.77v6h4l5 5v-16l-5 5h-4z"/></svg>
+    </div>
+
+    <audio id="bg-music" loop src=""></audio>
+
+    <section id="intro-overlay">
+        <video class="video-background" autoplay loop muted playsinline>
+            <source src="PixVerse_V5_Lip_Sync_720P_Bem_vindo_ao_Jardim_.mp4" type="video/mp4">
+        </video>
+        <div class="video-overlay-shader"></div>
+        
+        <h1 class="intro-title" id="typewriter"></h1>
+        <p class="intro-subtitle" id="intro-sub">CONVITE DE ANIVERSÁRIO</p>
+        <button class="btn-premium" id="btn-discover">ABRIR CONVITE</button>
+    </section>
+
+    <main id="main-content">
+        
+        <section class="section-history">
+            <div class="history-container">
+                <p class="history-text scroll-reveal">Há um ano Deus coloriu nossas vidas com o presente mais precioso: nossa Aurora.</p>
+                <p class="history-text scroll-reveal">Cada sorriso, cada descoberta e cada pequeno instante transformaram nossos dias em um verdadeiro jardim de amor.</p>
+                
+                <div class="parallax-hero-img scroll-reveal">
+                    <img src="WhatsApp Image 2026-06-27 at 19.55.30.jpeg" alt="Aurora 1 Ano">
+                </div>
+
+                <p class="history-text scroll-reveal">Agora chegou o momento de celebrar seu primeiro aninho ao lado das pessoas que fazem parte da nossa história.</p>
+                <p class="history-text scroll-reveal">Sua presença tornará este dia ainda mais especial.</p>
+                <p class="history-text scroll-reveal">Esperamos você para viver uma noite repleta de carinho, alegria e momentos inesquecíveis.</p>
+            </div>
+        </section>
+
+        <section class="section-info">
+            <video class="video-background" autoplay loop muted playsinline>
+                <source src="PixVerse_V6_Image_Text_360P_Transforme_este_Ja.mp4" type="video/mp4">
+            </video>
+            <div class="video-overlay-shader" style="background: linear-gradient(180deg, rgba(250,249,246,0.65) 0%, rgba(255,240,242,0.75) 100%);"></div>
+
+            <h2 class="section-title">Detalhes do Evento</h2>
+            
+            <div class="info-cards-container">
+                <div class="info-card scroll-reveal">
+                    <span class="info-icon">🎂</span>
+                    <h3>Evento</h3>
+                    <p>Aniversário de 1 aninho da Aurora</p>
+                </div>
+                <div class="info-card scroll-reveal">
+                    <span class="info-icon">📅</span>
+                    <h3>Data & Horário</h3>
+                    <p>25 de Julho<br>às 19h30</p>
+                </div>
+                <div class="info-card scroll-reveal">
+                    <span class="info-icon">📍</span>
+                    <h3>Local</h3>
+                    <p><strong>Arena Primo</strong><br>Rua Francisco Alves de Oliveira, nº 797<br>Bairro Barreiro</p>
+                </div>
+            </div>
+
+            <div class="actions-container">
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSdW5_MpWxWLH5D8lWhrxJZjclXO-Jv1i7vCcd0kTCqnyD9MHA/viewform?usp=publish-editor" target="_blank" class="btn-action" onclick="spawnButterfliesBtn(event)">
+                    <span>✨</span> Confirmar Presença
+                </a>
+                <a href="https://maps.app.goo.gl/zGUY8qjvTwq5Z4BT9" target="_blank" class="btn-action" onclick="spawnButterfliesBtn(event)">
+                    <span>📍</span> Como Chegar
+                </a>
+                <a href="https://wa.me/5516993281168" target="_blank" class="btn-action" onclick="spawnButterfliesBtn(event)">
+                    <span>💌</span> Falar com a Família
+                </a>
+            </div>
+        </section>
+
+        <footer>
+            <p class="footer-text">"Será uma alegria celebrar este momento tão especial ao seu lado."</p>
+            <div class="heart-gold">❤</div>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- SISTEMA DE PARTÍCULAS E ELEMENTOS FLUTUANTES ---
+        const canvas = document.getElementById('ambient-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        let butterflies = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class GoldParticle {
+            constructor(x, y) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || Math.random() * canvas.height + canvas.height;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.speedY = Math.random() * 0.6 + 0.2;
+                this.speedX = Math.sin(Math.random() * 2) * 0.3;
+                this.opacity = Math.random() * 0.6 + 0.2;
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                if (this.y < -10) {
+                    this.y = canvas.height + 10;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(212, 175, 55, ${this.opacity})`;
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = '#D4AF37';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Butterfly {
+            constructor(x, y, isBurst = false) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || (isBurst ? y : canvas.height + 50);
+                this.size = Math.random() * 6 + 4;
+                this.speedY = isBurst ? (Math.random() * -3 - 1) : (Math.random() * -0.8 - 0.4);
+                this.speedX = Math.random() * 2 - 1;
+                this.flapSpeed = Math.random() * 0.15 + 0.05;
+                this.flap = 0;
+                this.angle = Math.random() * Math.PI;
+                this.opacity = 1;
+                this.isBurst = isBurst;
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += Math.sin(this.angle) * 0.8 + this.speedX;
+                this.angle += 0.02;
+                this.flap += this.flapSpeed;
+                
+                if (this.isBurst) {
+                    this.opacity -= 0.015;
+                }
+                
+                if (!this.isBurst && this.y < -20) {
+                    this.y = canvas.height + 20;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.globalAlpha = Math.max(0, this.opacity);
+                
+                ctx.fillStyle = 'rgba(243, 198, 207, 0.85)';
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.6)';
+                ctx.lineWidth = 1;
+                
+                let wingWidth = this.size * Math.abs(Math.sin(this.flap));
+                
+                ctx.beginPath();
+                ctx.ellipse(-wingWidth/2, 0, wingWidth/2, this.size, Math.PI/4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.ellipse(wingWidth/2, 0, wingWidth/2, this.size, -Math.PI/4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < 45; i++) particles.push(new GoldParticle());
+        for (let i = 0; i < 6; i++) butterflies.push(new Butterfly());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            for (let i = butterflies.length - 1; i >= 0; i--) {
+                butterflies[i].update();
+                butterflies[i].draw();
+                if (butterflies[i].isBurst && butterflies[i].opacity <= 0) {
+                    butterflies.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        function spawnButterfliesBtn(e) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const spawnX = rect.left + rect.width / 2;
+            const canvasY = rect.top; 
+            for(let i=0; i<8; i++){
+                butterflies.push(new Butterfly(spawnX, canvasY, true));
+            }
+        }
+
+        // --- TYPEWRITER EFFECT ---
+        const textTarget = "Aurora faz 1 aninho";
+        const typewriterElement = document.getElementById('typewriter');
+        let index = 0;
+
+        function startTypewriter() {
+            if (index < textTarget.length) {
+                typewriterElement.innerHTML += textTarget.charAt(index);
+                index++;
+                setTimeout(startTypewriter, 130);
+            } else {
+                document.getElementById('intro-sub').classList.add('show');
+                document.getElementById('btn-discover').classList.add('show');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(startTypewriter, 600);
+        });
+
+        // --- TRANSIÇÃO ---
+        const btnDiscover = document.getElementById('btn-discover');
+        const introOverlay = document.getElementById('intro-overlay');
+        const mainContent = document.getElementById('main-content');
+        const bgMusic = document.getElementById('bg-music');
+        const audioToggle = document.getElementById('audio-toggle');
+        let musicPlaying = false;
+
+        btnDiscover.addEventListener('click', () => {
+            introOverlay.classList.add('dismissed');
+            mainContent.classList.add('visible');
+            handleScrollReveal();
+        });
+
+        audioToggle.addEventListener('click', () => {
+            if(musicPlaying) {
+                bgMusic.pause();
+                audioToggle.style.opacity = "0.5";
+            } else {
+                bgMusic.play().catch(e => console.log("Src de áudio vazio"));
+                audioToggle.style.opacity = "1";
+            }
+            musicPlaying = !musicPlaying;
+        });
+
+        // --- SCROLL REVEAL ---
+        const revealElements = document.querySelectorAll('.scroll-reveal');
+        function handleScrollReveal() {
+            const triggerBottom = window.innerHeight * 0.88;
+            revealElements.forEach(el => {
+                const elTop = el.getBoundingClientRect().top;
+                if (elTop < triggerBottom) {
+                    el.classList.add('revealed');
+                }
+            });
+        }
+        window.addEventListener('scroll', handleScrollReveal);
+    </script>
+</body>
+</html>
